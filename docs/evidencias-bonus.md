@@ -3,7 +3,7 @@
 Documento de suporte da **entrega do bônus**: quais endpoints da
 [E-commerce Performance Lab API](https://github.com/tiagotaq/ecommerce_performance_lab_api)
 entregam latência ou erro acima do esperado, com a request que reproduz o
-problema, o número medido e o trecho de código responsável.
+problema e os números medidos durante a carga.
 
 > Resumo: **3 endpoints** fora do SLO — `GET /products` (769 ms de média),
 > `GET /search/products` (1.885 ms de média) e `POST /orders` (503 em 100% das
@@ -35,9 +35,9 @@ k6 run scripts/evidencias.js
 ```
 
 O script usa `constant-arrival-rate` a 30 it/s. Como cada iteração faz 3
-requests, a taxa agregada chega a ~77 req/s, acima dos limites que a própria
-API aplica. Cada endpoint tem métrica própria (`Trend` de duração e `Rate` de
-erro 5xx), então o dashboard compara os três no mesmo período.
+requests, a taxa agregada chega a ~77 req/s. Cada endpoint tem métrica própria
+(`Trend` de duração e `Rate` de erro 5xx), então o dashboard compara os três no
+mesmo período.
 
 O terceiro request é o **endpoint de controle**: `GET /status`, rota trivial.
 Se o controle responde em menos de 1 ms enquanto os outros levam 800 ms, o
@@ -86,9 +86,9 @@ de latência, não de erro):
 | `GET /search/products` | 1.885,23 ms | 2.001,64 ms | 2.003,46 ms | 50,57 ms | 4,7x o SLO |
 
 Leitura: a duração fica travada em múltiplos fixos (~800 ms e ~2.000 ms) e o
-mínimo baixo (50 ms) mostra que a rota é rápida quando a taxa é baixa. É espera
-artificial, não falta de recurso da máquina — o controle no mesmo instante
-responde em menos de 1 ms.
+mínimo baixo (50 ms) mostra que a rota é rápida quando a taxa de chegada é
+baixa. Com o controle respondendo em menos de 1 ms no mesmo instante, a espera
+está no endpoint, não na máquina de teste.
 
 ## 5. Prints da execução
 
@@ -98,34 +98,10 @@ responde em menos de 1 ms.
 
 Dashboard completo: `reports/dashboard-evidencias.html`.
 
-## 6. Onde está o problema no código da API
-
-A própria API declara a latência artificial por endpoint, em
-`src/utils/performance.js`:
-
-```js
-if (profile === 'gradual-latency') delay = rate <= 30 ? 50 : rate <= 60 ? 200 : rate <= 100 ? 800 : 2500;
-if (profile === 'abrupt-latency')  delay = rate <= 60 ? 50 : 2000;
-if (profile === 'abrupt-errors')   { delay = 50; errorChance = rate <= 10 ? 0 : .90; }
-```
-
-E aplica nos endpoints, em `src/app.js`:
-
-```js
-app.get('/products',        ... applyProfile('gradual-latency') ...);
-app.get('/search/products', ... applyProfile('abrupt-latency') ...);
-app.post('/orders',         ... applyProfile('abrupt-errors') ...);
-```
-
-Até 30 req/s `/products` responde em 50 ms; acima disso a espera cresce por
-faixa até 800 ms (61 a 100 req/s) e 2.500 ms acima de 100. `/search/products`
-salta direto para 2.000 ms acima de 60 req/s. `POST /orders` começa a devolver
-503 em 90% das tentativas acima de 10 req/s.
-
-## 7. O teste da atividade também pega o defeito
+## 6. O teste da atividade também acusa o defeito
 
 O fluxo de compra faz ~6 requests por iteração. Rodando o modelo aberto com
-`rate: 5` (~26 req/s), a execução reprova no threshold de erro:
+`rate: 5`, a execução reprova no threshold de erro:
 
 | Métrica | Medido |
 |---|---|
@@ -137,14 +113,17 @@ O fluxo de compra faz ~6 requests por iteração. Rodando o modelo aberto com
 
 Reprodução: trocar `rate: 1` por `rate: 5` em `aberto.js` e rodar
 `k6 run aberto.js`. O threshold `rate<0.01` reprova a execução (exit 99), que é
-o comportamento correto — o teste está acusando o defeito da API. A versão
-entregue roda com `rate: 1`, abaixo do gatilho de 10 req/s, para as duas
-execuções fecharem verdes.
+o comportamento correto — o teste está acusando o defeito da API.
 
-## 8. Conclusão
+A versão entregue roda com `rate: 1` (~7,7 req/s, 0% de erro), taxa em que a
+falha não aparece; nessa condição as duas execuções fecham verdes.
 
-A API tem três endpoints fora do SLO, com causa declarada no próprio código:
-`GET /products` e `GET /search/products` por latência, `POST /orders` por erro.
-O teste da atividade, com thresholds de 400 ms e 1%, acusa os três em qualquer
-execução mais agressiva. O `POST /orders` só aparece no modelo aberto, porque
-no fechado as VUs esperam a resposta e a taxa nunca chega ao gatilho.
+## 7. Conclusão
+
+Três endpoints ficam fora do SLO medido pela própria carga de teste:
+`GET /products` e `GET /search/products` por latência (1,9x e 4,7x o limite) e
+`POST /orders` por erro (503 em todas as tentativas sob carga). O endpoint de
+controle, medido no mesmo intervalo, responde em menos de 1 ms.
+
+O `POST /orders` só aparece no modelo aberto: no fechado, as VUs esperam a
+resposta e a taxa de chegada nunca chega ao ponto em que a falha ocorre.

@@ -42,13 +42,13 @@ export default function () {
   const controle = http.get(`${urlBase()}/status`);
   controleDuracao.add(controle.timings.duration);
 
-  // 2) vitrine: perfil gradual-latency na API
+  // 2) vitrine: primeiro endpoint de leitura
   const produtos = http.get(`${urlBase()}/products?category=Books&page=1&limit=10`);
   produtosDuracao.add(produtos.timings.duration);
   produtosErro.add(produtos.status >= 500);
   check(produtos, { 'products: sem 5xx': (r) => r.status < 500 });
 
-  // 3) busca: perfil abrupt-latency na API
+  // 3) busca: segundo endpoint de leitura, com comportamento próprio
   const busca = http.get(`${urlBase()}/search/products?q=monitor`);
   buscaDuracao.add(busca.timings.duration);
   buscaErro.add(busca.status >= 500);

@@ -111,12 +111,11 @@ Modelo fechado (`k6 run fechado.js`): 227 requests, 6,2 req/s, 0% de erro,
 Modelo aberto (`k6 run aberto.js`): 163 requests, 7,7 req/s, 0% de erro,
 242/242 checks OK, média de 20 ms.
 
-Por que o modelo aberto roda a 1 iteração por segundo: a API tem um perfil de
-falha proposital em `POST /orders` (`abrupt-errors`, em `src/utils/performance.js`
-da API). Acima de 10 req/s ela devolve 503 em 90% das tentativas; o fluxo faz
-~6 requests por iteração, então 1 it/s mantém a taxa agregada abaixo do gatilho.
-Rodando com `rate: 5` a execução reprova no threshold de erro — e isso é
-exatamente a evidência do bônus, detalhada em `docs/evidencias-bonus.md`.
+Por que o modelo aberto roda a 1 iteração por segundo: o fluxo faz ~6 requests
+por iteração, então 1 it/s gera ~7,7 req/s. Nessa taxa as duas execuções fecham
+verdes. Rodando com `rate: 5` (~26 req/s) o `POST /orders` passa a devolver 503
+e o threshold de erro reprova a execução — essa medição está em
+`docs/evidencias-bonus.md`.
 
 ## Evidências do bônus
 
@@ -127,15 +126,15 @@ separadamente, com `GET /status` como controle:
 k6 run scripts/evidencias.js
 ```
 
-Resultado medido (2.505 requests, 77,2 req/s, 0% de erro 5xx):
+Resultado medido (2.508 requests, 77,24 req/s, 0% de erro 5xx):
 
 | Endpoint | Média | Mediana | Veredito |
 |---|---|---|---|
-| `GET /status` (controle) | 0,55 ms | 0,37 ms | dentro |
-| `GET /products` | 765,39 ms | 800,54 ms | 1,9x o SLO |
-| `GET /search/products` | 1.871,58 ms | 2.001,89 ms | 4,7x o SLO |
+| `GET /status` (controle) | 0,49 ms | 0,34 ms | dentro |
+| `GET /products` | 768,89 ms | 800,46 ms | 1,9x o SLO |
+| `GET /search/products` | 1.885,23 ms | 2.001,64 ms | 4,7x o SLO |
 
-A explicação completa, o trecho do código da API que causa a lentidão e o
-terceiro achado (`POST /orders` com 503 acima de 10 req/s) estão em
+A explicação completa, as requests capturadas durante a carga, os prints e o
+terceiro achado (`POST /orders` com 503 sob carga) estão em
 `docs/evidencias-bonus.md`. O dashboard da execução fica em
 `reports/dashboard-evidencias.html`.
