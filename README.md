@@ -115,8 +115,8 @@ Por que o modelo aberto roda a 1 iteração por segundo: a API tem um perfil de
 falha proposital em `POST /orders` (`abrupt-errors`, em `src/utils/performance.js`
 da API). Acima de 10 req/s ela devolve 503 em 90% das tentativas; o fluxo faz
 ~6 requests por iteração, então 1 it/s mantém a taxa agregada abaixo do gatilho.
-Rodando com `rate: 5` a execução reprova no threshold de erro — e isso é a
-evidência do bônus, mostrada no doc guardado na tag `completo-v1`.
+Rodando com `rate: 5` a execução reprova no threshold de erro — e isso é
+exatamente a evidência do bônus, detalhada em `docs/evidencias-bonus.md`.
 
 ## Evidências do bônus
 
@@ -139,12 +139,3 @@ A explicação completa, o trecho do código da API que causa a lentidão e o
 terceiro achado (`POST /orders` com 503 acima de 10 req/s) estão em
 `docs/evidencias-bonus.md`. O dashboard da execução fica em
 `reports/dashboard-evidencias.html`.
-
-## Versão completa (guardada, não apagada)
-
-A versão com 4 cenários, dashboards adicionais e o documento de evidências do
-bônus continua na tag `completo-v1`:
-
-```bash
-git checkout completo-v1 -- docs/   # o doc de evidências
-```
