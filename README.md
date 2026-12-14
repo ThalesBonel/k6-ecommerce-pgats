@@ -4,7 +4,7 @@ Teste de carga em k6 sobre a **E-commerce Performance Lab API**
 ([tiagotaq/ecommerce_performance_lab_api](https://github.com/tiagotaq/ecommerce_performance_lab_api)):
 cadastro → login → vitrine → detalhe → carrinho → pedido → pagamento.
 
-Repositório: https://github.com/ThalesBonel/k6-ecommerce-performance-pgats
+Repositório: https://github.com/ThalesBonel/k6-ecommerce-pgats
 
 ## Como rodar
 
