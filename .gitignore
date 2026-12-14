@@ -1,0 +1,6 @@
+# dependências / API clonada localmente
+node_modules/
+.api/
+
+# artefatos de execução que não precisam versionar
+*.log
